@@ -1,0 +1,136 @@
+import java.util.*;
+
+class Node {
+    int key, height = 1;
+    Node left, right;
+
+    Node(int key) {
+        this.key = key;
+    }
+}
+
+class AVL {
+    Node root;
+
+    int h(Node n) {
+        return n == null ? 0 : n.height;
+    }
+
+    int balance(Node n) {
+        return n == null ? 0 : h(n.left) - h(n.right);
+    }
+
+    Node rightRotate(Node y) {
+        Node x = y.left;
+        y.left = x.right;
+        x.right = y;
+
+        y.height = Math.max(h(y.left), h(y.right)) + 1;
+        x.height = Math.max(h(x.left), h(x.right)) + 1;
+
+        return x;
+    }
+
+    Node leftRotate(Node x) {
+        Node y = x.right;
+        x.right = y.left;
+        y.left = x;
+
+        x.height = Math.max(h(x.left), h(x.right)) + 1;
+        y.height = Math.max(h(y.left), h(y.right)) + 1;
+
+        return y;
+    }
+
+    Node insert(Node n, int key) {
+        if (n == null) return new Node(key);
+
+        if (key < n.key) n.left = insert(n.left, key);
+        else if (key > n.key) n.right = insert(n.right, key);
+
+        n.height = 1 + Math.max(h(n.left), h(n.right));
+        int b = balance(n);
+
+        // rotations
+        if (b > 1 && key < n.left.key) return rightRotate(n);       // LL
+        if (b < -1 && key > n.right.key) return leftRotate(n);      // RR
+        if (b > 1 && key > n.left.key) {                            // LR
+            n.left = leftRotate(n.left);
+            return rightRotate(n);
+        }
+        if (b < -1 && key < n.right.key) {                          // RL
+            n.right = rightRotate(n.right);
+            return leftRotate(n);
+        }
+
+        return n;
+    }
+
+    Node min(Node n) {
+        while (n.left != null) n = n.left;
+        return n;
+    }
+
+    Node delete(Node n, int key) {
+        if (n == null) return null;
+
+        if (key < n.key) n.left = delete(n.left, key);
+        else if (key > n.key) n.right = delete(n.right, key);
+        else {
+            if (n.left == null) return n.right;
+            if (n.right == null) return n.left;
+
+            Node temp = min(n.right);
+            n.key = temp.key;
+            n.right = delete(n.right, temp.key);
+        }
+
+        n.height = 1 + Math.max(h(n.left), h(n.right));
+        int b = balance(n);
+
+        // rebalance
+        if (b > 1 && balance(n.left) >= 0) return rightRotate(n);
+        if (b > 1 && balance(n.left) < 0) {
+            n.left = leftRotate(n.left);
+            return rightRotate(n);
+        }
+        if (b < -1 && balance(n.right) <= 0) return leftRotate(n);
+        if (b < -1 && balance(n.right) > 0) {
+            n.right = rightRotate(n.right);
+            return leftRotate(n);
+        }
+
+        return n;
+    }
+
+    void inorder(Node n) {
+        if (n != null) {
+            inorder(n.left);
+            System.out.print(n.key + " ");
+            inorder(n.right);
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        AVL t = new AVL();
+
+        System.out.print("Enter elements: ");
+        String[] arr = sc.nextLine().split(",");
+
+        for (String s : arr)
+            t.root = t.insert(t.root, Integer.parseInt(s.trim()));
+
+        System.out.print("Insert: ");
+        t.root = t.insert(t.root, sc.nextInt());
+        System.out.print("After Insert: ");
+        t.inorder(t.root);
+
+        System.out.print("\nDelete: ");
+        t.root = t.delete(t.root, sc.nextInt());
+        System.out.print("After Delete: ");
+        t.inorder(t.root);
+    }
+}
